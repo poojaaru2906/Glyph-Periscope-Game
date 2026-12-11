@@ -1,0 +1,774 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glyph Periscope</title>
+    <style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #171b27;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding: 25px;
+}
+
+.game-shell {
+    max-width: 1000px;
+    margin: auto;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+h1 {
+    font-size: 35px;
+    color: #ffc857;
+}
+
+h1 span {
+    color: white;
+}
+
+.eyebrow {
+    color: #ffc857;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+}
+
+.stats {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.stats div {
+    color: #ffc857;
+    font-size: 13px;
+}
+
+.stats strong {
+    display: block;
+    color: white;
+    margin-top: 8px;
+    font-size: 17px;
+}
+
+.game-card {
+    background: #252b39;
+    padding: 12px;
+    border-radius: 15px;
+}
+
+.canvas-wrap {
+    position: relative;
+    width: 100%;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #c9a16b;
+    border-radius: 10px;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 15px;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.overlay-panel {
+    text-align: center;
+    max-width: 450px;
+    padding: 30px;
+    background: #30394a;
+    border: 2px solid #ffc857;
+    border-radius: 15px;
+}
+
+.overlay-panel h2 {
+    color: #ffc857;
+    margin: 15px 0;
+}
+
+.overlay-panel p {
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+button {
+    background: #ffc857;
+    color: #171b27;
+    border: none;
+    padding: 13px 22px;
+    border-radius: 7px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #ffe09a;
+}
+
+.below {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 5px;
+}
+
+#message {
+    color: #ffc857;
+}
+
+#restartButton {
+    background: #48566d;
+    color: white;
+}
+
+.instructions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.instructions p {
+    background: #252b39;
+    padding: 15px;
+    border-radius: 8px;
+    color: #ffc857;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .stats {
+        gap: 12px;
+    }
+}
+
+    </style>
+</head>
+<body>
+
+    <main class="game-shell">
+
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">FIVE LEVEL 2D ADVENTURE</p>
+                <h1>GLYPH <span>PERISCOPE</span></h1>
+            </div>
+
+            <div class="stats">
+                <div>LEVEL <strong id="levelText">1 / 5</strong></div>
+                <div>GLYPHS <strong id="glyphText">0 / 3</strong></div>
+                <div>LIVES <strong id="livesText">♥ ♥ ♥</strong></div>
+            </div>
+        </header>
+
+        <section class="game-card">
+            <div class="canvas-wrap">
+
+                <canvas id="game" width="960" height="600">
+                </canvas>
+
+                <div class="overlay" id="overlay">
+                    <div class="overlay-panel">
+                        <p id="overlayEyebrow">WELCOME EXPLORER</p>
+                        <h2 id="overlayTitle">Find the lost glyphs!</h2>
+
+                        <p id="overlayText">
+                            Collect all glowing glyphs,
+                            avoid enemies and reach the exit.
+                        </p>
+
+                        <button id="startButton">
+                            START GAME
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="below">
+                <p id="message">Explore the sandstone ruins.</p>
+                <button id="restartButton">Restart Level</button>
+            </div>
+        </section>
+
+        <section class="instructions">
+            <p>W A S D / Arrow Keys - Move</p>
+            <p>SPACE - Rotate Mirror</p>
+            <p>R - Restart Level</p>
+            <p>Collect Glyphs - Unlock Exit</p>
+        </section>
+
+    </main>
+
+    <script>
+
+(() => {
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const W = 960;
+    const H = 600;
+
+    const levelText = document.getElementById("levelText");
+    const glyphText = document.getElementById("glyphText");
+    const livesText = document.getElementById("livesText");
+    const message = document.getElementById("message");
+
+    const overlay = document.getElementById("overlay");
+    const overlayEyebrow = document.getElementById("overlayEyebrow");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const startButton = document.getElementById("startButton");
+
+    const levels = [
+        {
+            name: "First Courtyard",
+            count: 3,
+            speed: 1,
+            walls: [[260,0,28,360],[470,240,28,360],[680,0,28,360]],
+            player: [80,80],
+            exit: [865,520]
+        },
+        {
+            name: "Twin Pillars",
+            count: 4,
+            speed: 1.4,
+            walls: [[210,0,28,270],[210,360,28,240],[430,110,28,380],[650,0,28,250],[650,340,28,260]],
+            player: [80,80],
+            exit: [870,520]
+        },
+        {
+            name: "Whispering Wind",
+            count: 4,
+            speed: 1.7,
+            walls: [[180,0,28,360],[180,450,28,150],[390,160,28,440],[600,0,28,350]],
+            player: [80,80],
+            exit: [875,520]
+        },
+        {
+            name: "Sentinel Maze",
+            count: 5,
+            speed: 2,
+            walls: [[160,0,28,300],[160,390,28,210],[350,150,28,450],[540,0,28,310],[540,400,28,200],[730,130,28,470]],
+            player: [75,75],
+            exit: [875,70]
+        },
+        {
+            name: "Sunken Observatory",
+            count: 6,
+            speed: 2.3,
+            walls: [[150,0,28,370],[150,460,28,140],[320,120,28,480],[490,0,28,340],[490,420,28,180],[660,120,28,480],[830,0,28,370]],
+            player: [75,75],
+            exit: [880,75]
+        }
+    ];
+
+    let level = 0;
+    let player;
+    let glyphs = [];
+    let enemies = [];
+    let walls = [];
+    let exit;
+    let lives = 3;
+    let score = 0;
+    let running = false;
+    let keys = {};
+    let lastTime = 0;
+    let wind = 0;
+    let gameOver = false;
+
+    const distance = (a,b) =>
+        Math.hypot(a.x-b.x,a.y-b.y);
+
+    const clamp = (v,min,max) =>
+        Math.max(min,Math.min(max,v));
+
+    function makeLevel() {
+        const data = levels[level];
+
+        walls = data.walls.map(
+            ([x,y,w,h]) => ({x,y,w,h})
+        );
+
+        player = {
+            x: data.player[0],
+            y: data.player[1],
+            r: 13,
+            speed: 220,
+            invulnerable: 0
+        };
+
+        exit = {
+            x: data.exit[0],
+            y: data.exit[1],
+            r: 25
+        };
+
+        const positions = [
+            [110,220],
+            [340,500],
+            [570,100],
+            [830,300],
+            [390,70],
+            [760,520]
+        ];
+
+        glyphs = positions.slice(0,data.count).map(
+            ([x,y]) => ({x,y,got:false})
+        );
+
+        enemies = [];
+
+        const routes = [
+            [[340,80],[340,520]],
+            [[500,100],[850,100]],
+            [[80,350],[850,350]],
+            [[800,80],[800,520]]
+        ];
+
+        const enemyCount = level + 1;
+
+        for(let i=0;i<enemyCount;i++) {
+            const route = routes[i];
+
+            enemies.push({
+                x: route[0][0],
+                y: route[0][1],
+                a: route[0],
+                b: route[1],
+                t: Math.random(),
+                direction: 1,
+                speed: data.speed * 0.35
+            });
+        }
+
+        wind = 0;
+        updateHUD();
+
+        message.textContent =
+            data.name + " - Collect all the glyphs!";
+    }
+
+    function updateHUD() {
+        levelText.textContent = (level+1) + " / 5";
+
+        glyphText.textContent =
+            glyphs.filter(g => g.got).length +
+            " / " + glyphs.length;
+
+        livesText.textContent =
+            "♥ ".repeat(lives).trim() || "0";
+    }
+
+    function showOverlay(title,description,button) {
+        overlayEyebrow.textContent = "GLYPH PERISCOPE";
+        overlayTitle.textContent = title;
+        overlayText.textContent = description;
+        startButton.textContent = button;
+        overlay.classList.remove("hidden");
+    }
+
+    function hideOverlay() {
+        overlay.classList.add("hidden");
+    }
+
+    function startGame() {
+        if(gameOver) {
+            level = 0;
+            lives = 3;
+            score = 0;
+            gameOver = false;
+        }
+
+        makeLevel();
+        running = true;
+        hideOverlay();
+    }
+
+    function restartLevel() {
+        makeLevel();
+        running = true;
+        hideOverlay();
+    }
+
+    function collision(x,y,r,wall) {
+        const cx = clamp(x,wall.x,wall.x+wall.w);
+        const cy = clamp(y,wall.y,wall.y+wall.h);
+
+        return Math.hypot(x-cx,y-cy) < r;
+    }
+
+    function movePlayer(dx,dy,dt) {
+        const amount = player.speed * dt;
+
+        const nx = clamp(
+            player.x + dx*amount, 34, W-34
+        );
+
+        if(!walls.some(w =>
+            collision(nx,player.y,player.r,w)
+        )) {
+            player.x = nx;
+        }
+
+        const ny = clamp(
+            player.y + dy*amount, 34, H-34
+        );
+
+        if(!walls.some(w =>
+            collision(player.x,ny,player.r,w)
+        )) {
+            player.y = ny;
+        }
+    }
+
+    function hitEnemy() {
+        if(player.invulnerable > 0) return;
+
+        lives--;
+        player.invulnerable = 1.5;
+        updateHUD();
+
+        if(lives <= 0) {
+            running = false;
+            gameOver = true;
+
+            showOverlay(
+                "GAME OVER",
+                "You lost all your lives. Try again!",
+                "RESTART GAME"
+            );
+        } else {
+            message.textContent =
+                "Careful! " + lives + " lives remaining.";
+        }
+    }
+
+    function nextLevel() {
+        score += 100;
+
+        if(level === 4) {
+            running = false;
+            gameOver = true;
+
+            showOverlay(
+                "YOU WIN!",
+                "Amazing! You completed all five levels. Final score: " + score,
+                "PLAY AGAIN"
+            );
+
+            return;
+        }
+
+        level++;
+        makeLevel();
+
+        running = false;
+
+        showOverlay(
+            "LEVEL COMPLETED!",
+            "Well done! You unlocked Level " + (level+1),
+            "NEXT LEVEL"
+        );
+    }
+
+    function update(dt) {
+        player.invulnerable =
+            Math.max(0,player.invulnerable-dt);
+
+        let dx = 0;
+        let dy = 0;
+
+        if(keys["ArrowLeft"] || keys["a"]) dx--;
+        if(keys["ArrowRight"] || keys["d"]) dx++;
+        if(keys["ArrowUp"] || keys["w"]) dy--;
+        if(keys["ArrowDown"] || keys["s"]) dy++;
+
+        if(dx && dy) {
+            dx *= 0.707;
+            dy *= 0.707;
+        }
+
+        if(level >= 2) {
+            wind += dt;
+            dx += Math.sin(wind*2) * 0.08;
+        }
+
+        movePlayer(dx,dy,dt);
+
+        enemies.forEach(enemy => {
+            enemy.t += enemy.direction * enemy.speed * dt;
+
+            if(enemy.t >= 1) {
+                enemy.t = 1;
+                enemy.direction = -1;
+            }
+
+            if(enemy.t <= 0) {
+                enemy.t = 0;
+                enemy.direction = 1;
+            }
+
+            enemy.x =
+                enemy.a[0] +
+                (enemy.b[0]-enemy.a[0])*enemy.t;
+
+            enemy.y =
+                enemy.a[1] +
+                (enemy.b[1]-enemy.a[1])*enemy.t;
+
+            if(distance(player,enemy) < 26) {
+                hitEnemy();
+            }
+        });
+
+        glyphs.forEach(g => {
+            if(!g.got && distance(player,g) < 25) {
+                g.got = true;
+                score += 25;
+                updateHUD();
+
+                message.textContent = "Glyph collected! +25 points";
+            }
+        });
+
+        if(
+            glyphs.every(g => g.got) &&
+            distance(player,exit) < 40
+        ) {
+            nextLevel();
+        }
+    }
+
+    function drawBackground() {
+        ctx.fillStyle = "#c9a16b";
+        ctx.fillRect(0,0,W,H);
+
+        ctx.strokeStyle = "#9d774a";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(16,16,W-32,H-32);
+
+        ctx.strokeStyle = "#e9c995";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(27,27,W-54,H-54);
+
+        for(let i=0;i<30;i++) {
+            ctx.fillStyle = "#b78c59";
+            ctx.globalAlpha = 0.2;
+            ctx.fillRect(i*35, i*19 % H, 20, 2);
+        }
+
+        ctx.globalAlpha = 1;
+    }
+
+    function drawWalls() {
+        walls.forEach(w => {
+            ctx.fillStyle = "#785638";
+            ctx.fillRect(w.x,w.y,w.w,w.h);
+
+            ctx.fillStyle = "#b58a59";
+            ctx.fillRect(w.x+4,w.y+4,w.w-8,w.h-8);
+        });
+    }
+
+    function drawGlyphs() {
+        glyphs.forEach(g => {
+            if(g.got) return;
+
+            ctx.save();
+            ctx.translate(g.x,g.y);
+            ctx.rotate(performance.now()/800);
+
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = "#ffe17d";
+            ctx.fillStyle = "#ffe17d";
+
+            ctx.beginPath();
+            ctx.moveTo(0,-13);
+            ctx.lineTo(11,0);
+            ctx.lineTo(0,13);
+            ctx.lineTo(-11,0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        });
+    }
+
+    function drawExit() {
+        const ready = glyphs.every(g => g.got);
+
+        ctx.beginPath();
+        ctx.arc(exit.x,exit.y,25,0,Math.PI*2);
+
+        ctx.fillStyle = ready ? "#37d9aa" : "#76634b";
+        ctx.fill();
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 10px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            ready ? "EXIT" : "LOCKED",
+            exit.x,
+            exit.y+4
+        );
+    }
+
+    function drawEnemies() {
+        enemies.forEach(enemy => {
+            ctx.beginPath();
+            ctx.arc(enemy.x,enemy.y,15,0,Math.PI*2);
+
+            ctx.fillStyle = "#c93e35";
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "red";
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = "white";
+            ctx.fillRect(enemy.x-5,enemy.y-2,10,4);
+        });
+    }
+
+    function drawPlayer() {
+        ctx.save();
+        ctx.translate(player.x,player.y);
+
+        if(player.invulnerable > 0 &&
+           Math.floor(performance.now()/100)%2 === 0) {
+            ctx.globalAlpha = 0.3;
+        }
+
+        ctx.fillStyle = "#263d61";
+        ctx.beginPath();
+        ctx.arc(0,0,14,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f4d3a1";
+        ctx.beginPath();
+        ctx.arc(0,-3,8,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffc857";
+        ctx.fillRect(-8,7,16,5);
+
+        ctx.restore();
+    }
+
+    function draw() {
+        drawBackground();
+        drawWalls();
+        drawExit();
+        drawGlyphs();
+        drawEnemies();
+        drawPlayer();
+
+        ctx.fillStyle = "#3b2b1b";
+        ctx.font = "bold 14px Arial";
+        ctx.textAlign = "left";
+
+        ctx.fillText(
+            levels[level].name,
+            38,H-28
+        );
+
+        ctx.textAlign = "right";
+        ctx.fillText("SCORE: "+score,W-38,H-28);
+    }
+
+    function gameLoop(time=0) {
+        const dt = Math.min((time-lastTime)/1000,0.033);
+        lastTime = time;
+
+        if(running) update(dt);
+
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener("keydown",e => {
+        if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) {
+            e.preventDefault();
+        }
+
+        keys[e.key] = true;
+
+        if((e.key === "r" || e.key === "R") && running) {
+            restartLevel();
+        }
+    });
+
+    window.addEventListener("keyup",e => {
+        keys[e.key] = false;
+    });
+
+    startButton.addEventListener("click",() => {
+        if(gameOver) {
+            startGame();
+        } else if(level > 0) {
+            running = true;
+            hideOverlay();
+        } else {
+            startGame();
+        }
+    });
+
+    document.getElementById("restartButton")
+        .addEventListener("click",restartLevel);
+
+    makeLevel();
+
+    showOverlay(
+        "FIVE LEVEL ADVENTURE",
+        "Collect all glowing glyphs and find the exit portal!",
+        "START GAME"
+    );
+
+    requestAnimationFrame(gameLoop);
+
+})();
+
+    </script>
+
+</body>
+</html>
